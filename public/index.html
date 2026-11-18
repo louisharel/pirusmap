@@ -1,0 +1,298 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Radicalisation aux États-Unis, 1948–2022 · Carte interactive</title>
+<meta name="description" content="Carte interactive des états américains d'après les données PIRUS : individus radicalisés par année, de 1948 à 2022, avec fiches détaillées et similarité entre états.">
+<link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232b6cb0'/%3E%3Cpath d='M3 11l3-5 3 3 4-6' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
+<link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
+<link rel="stylesheet" href="/style.css">
+</head>
+<body>
+<header>
+  <div id="titre">
+    <h1>États-Unis · Radicalisation 1948–2022</h1>
+    <p class="sous-titre">Données PIRUS par état et par année</p>
+  </div>
+  <div id="zone-recherche">
+    <div id="onglets" role="tablist" aria-label="Lieu utilisé pour placer les individus">
+      <button type="button" role="tab" data-lieu="activite" aria-selected="true" title="Lieu où l'activité extrémiste était centrée">Lieu de l'activité</button>
+      <button type="button" role="tab" data-lieu="habitation" aria-selected="false" title="Lieu où l'individu a passé le plus de temps">Lieu d'habitation</button>
+    </div>
+    <div id="recherche">
+      <input id="champ-recherche" type="text" placeholder="Rechercher un état (nom ou code, ex. TX)…" autocomplete="off" aria-label="Rechercher un état">
+      <button id="effacer" type="button" title="Effacer la recherche">×</button>
+      <ul id="suggestions" role="listbox"></ul>
+    </div>
+  </div>
+  <div id="droite">
+    <div id="choix-indicateur" class="boite">
+      <label for="liste-indicateurs">Carte</label>
+      <select id="liste-indicateurs"></select>
+      <div class="segments" role="radiogroup" aria-label="Valeur affichée">
+        <button type="button" role="radio" data-valeur="nombre" aria-checked="true">Nombre</button>
+        <button type="button" role="radio" data-valeur="part" aria-checked="false" title="Part des individus de l'état (ou part du total national pour « Tous les individus »)">%</button>
+        <button type="button" role="radio" data-valeur="habitants" aria-checked="false" title="Part de la population de l'état (nombre d'habitants de l'année choisie)">% hab.</button>
+      </div>
+    </div>
+    <div id="choix-similarite" class="boite">
+      <label for="liste-similarites">Similarité</label>
+      <select id="liste-similarites">
+        <option value="aucune" selected>Pas de similarité</option>
+        <option value="cosinus">Cosinus</option>
+        <option value="jaccard">Jaccard</option>
+        <option value="dice">Sørensen-Dice</option>
+        <option value="tversky">Tversky</option>
+      </select>
+      <button type="button" id="ouvrir-criteres" aria-expanded="false" aria-controls="panneau-criteres"
+              title="Choisir les indicateurs pris en compte par la carte et la similarité"><span>Indicateurs</span> <span class="compte-inf">18/18</span>
+        <svg width="10" height="10" viewBox="0 0 10 10" aria-hidden="true"><path d="M2 3.5 5 6.5 8 3.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></svg></button>
+      <div id="panneau-criteres" hidden role="region" aria-label="Indicateurs pris en compte par la carte et la similarité">
+        <div class="entete-inf">
+          <h2>Indicateurs utilisés</h2>
+          <div class="actions-inf"><button type="button" id="crit-tout">Tout cocher</button><button type="button" id="crit-aucun">Tout décocher</button></div>
+        </div>
+        <p class="conseil-inf">La carte ne compte que les individus qui remplissent <strong>au moins un</strong> des indicateurs cochés.
+          Pour la similarité, cochez <strong>au moins 3 indicateurs</strong>.</p>
+        <ul id="liste-criteres"></ul>
+        <p id="avis-criteres" role="status"></p>
+      </div>
+    </div>
+    <button type="button" id="ouvrir-aide" aria-haspopup="dialog"><span class="rond" aria-hidden="true">?</span><span class="libelle">Explications</span></button>
+  </div>
+</header>
+
+<section id="barre-annees" aria-label="Choix de l'année">
+  <div class="commandes">
+    <button type="button" id="annee-prec" title="Année précédente (←)" aria-label="Année précédente">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="lecture" title="Lancer l'animation 1948 → 2022" aria-label="Lancer l'animation">
+      <svg class="ic-lecture" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M4 2.5v9l7.5-4.5z" fill="currentColor"/></svg>
+      <svg class="ic-pause" width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><rect x="3" y="2.5" width="3" height="9" rx="1" fill="currentColor"/><rect x="8" y="2.5" width="3" height="9" rx="1" fill="currentColor"/></svg></button>
+    <button type="button" id="annee-suiv" title="Année suivante (→)" aria-label="Année suivante">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+  </div>
+  <div id="annee-affichee" aria-live="polite"><span id="annee-valeur">2021</span><span id="annee-detail"></span></div>
+  <div id="zone-curseur">
+    <svg id="histogramme" aria-hidden="true"></svg>
+    <input type="range" id="curseur-annee" min="1948" max="2022" step="1" value="2021" aria-label="Année">
+    <div id="graduations" aria-hidden="true"></div>
+    <div id="bulle-histo" role="tooltip" hidden></div>
+  </div>
+  <div class="segments" id="choix-periode" role="radiogroup" aria-label="Période">
+    <button type="button" role="radio" data-periode="annee" aria-checked="true" title="Individus de l'année choisie uniquement">Année</button>
+    <button type="button" role="radio" data-periode="cumul" aria-checked="false" title="Tous les individus de 1948 jusqu'à l'année choisie">Cumul depuis 1948</button>
+  </div>
+</section>
+
+<dialog id="aide" aria-labelledby="aide-titre">
+  <div class="aide-entete">
+    <h2 id="aide-titre">Explications</h2>
+    <button type="button" id="fermer-aide" aria-label="Fermer les explications">×</button>
+  </div>
+  <nav class="aide-sommaire" aria-label="Sommaire">
+    <a href="#aide-utiliser">Utiliser la carte</a>
+    <a href="#aide-annees">Le curseur des années</a>
+    <a href="#aide-fiche">La fiche d'un état</a>
+    <a href="#aide-indicateurs">Les 18 indicateurs</a>
+    <a href="#aide-similarite">Similarité et heatmap</a>
+    <a href="#aide-methode">Données et méthode</a>
+  </nav>
+  <div class="aide-corps">
+    <section id="aide-utiliser">
+      <h3>Utiliser la carte</h3>
+      <dl>
+        <dt>Ce que montre la carte</dt>
+        <dd>Chaque état est colorié selon le nombre d'individus de la base PIRUS (personnes radicalisées aux États-Unis, arrêtées,
+            inculpées, tuées ou membres d'une organisation extrémiste) qui lui sont rattachés pour l'année choisie.
+            Les couleurs vont du jaune clair au rouge foncé en passant par l'orange : plus la teinte est rouge et foncée, plus il y en a. Un état jaune très pâle n'a aucun individu recensé sur la période ; le gris signale l'absence de données.</dd>
+        <dt>Onglets « Lieu de l'activité » / « Lieu d'habitation »</dt>
+        <dd>Choisissent l'état auquel chaque individu est rattaché : l'état où son activité extrémiste était centrée
+            (lieu de l'arrestation, de l'entraînement ou de la cible visée) ou l'état où il a passé le plus de temps.
+            Les fenêtres ouvertes suivent le changement.</dd>
+        <dt>Menu « Carte »</dt>
+        <dd>Choisit ce qui est compté : tous les individus ou un des 18 indicateurs (violents, idéologie, femmes, rôle d'Internet…).
+            <strong>Nombre</strong> affiche un effectif ; <strong>%</strong> affiche la part des individus de l'état concernés
+            (pour « Tous les individus », la part du total national). <strong>% hab.</strong> rapporte le nombre affiché
+            au nombre d'habitants de l'état l'année choisie (en mode « Cumul », à la population de la dernière année) ; ces parts
+            sont minuscules : 0,001 % correspond à 10 individus pour 1 million d'habitants. Le Delaware et Porto Rico, absents
+            du fichier de population, apparaissent en gris. En « Cumul » avec l'échelle « Toutes années », les seuils sont calés
+            sur 2022 : les états se répartissent alors à peu près également entre les couleurs en fin de période, et les
+            premières années restent claires parce que le cumul y est encore faible (« Cette année » nuance chaque année).
+            La dernière classe indique la valeur maximale (Washington D.C., très au-dessus des autres). En %, les seuils de la légende suivent la répartition
+            réelle des valeurs (chaque couleur regroupe à peu près autant d'états) : les petites parts, souvent entre 0 et 15 %,
+            sont ainsi découpées finement au lieu de tomber toutes dans la même classe.</dd>
+        <dt>Bouton « Indicateurs »</dt>
+        <dd>Décocher des indicateurs restreint la carte : « Tous les individus » devient « Individus retenus », c'est-à-dire
+            les individus qui remplissent au moins un des indicateurs encore cochés. Les indicateurs décochés ne peuvent plus être
+            choisis dans le menu « Carte » et disparaissent du tableau des fiches. La légende, l'histogramme des années et la
+            similarité suivent le même choix.</dd>
+        <dt>Encarts</dt>
+        <dd>L'Alaska, Hawaï et Porto Rico sont déplacés en bas de la carte, dans des cadres en pointillés (l'Alaska est réduit).
+            Les petits états de la côte Est (Vermont, New Hampshire, Massachusetts, Rhode Island, Connecticut, New Jersey,
+            Delaware, Maryland) et Washington D.C. sont aussi représentés par des cases à leur code, alignées à droite de la carte :
+            elles prennent la couleur de l'état et s'utilisent comme lui (survol, clic).</dd>
+        <dt>Clic, recherche et sélection multiple</dt>
+        <dd>Cliquer sur un état (ou le chercher par son nom ou son code à deux lettres) ouvre sa <strong>fenêtre</strong>.
+            On peut en ouvrir jusqu'à 6 : chacune reçoit une couleur, reprise par le contour de l'état sur la carte.
+            Re-cliquer un état déjà ouvert ramène sa fenêtre au premier plan. Le survol affiche le nom et la valeur.</dd>
+        <dt>Fenêtres</dt>
+        <dd>Attraper l'en-tête pour déplacer ; coin bas-droit pour redimensionner ; double-clic sur l'en-tête pour la remettre en place.
+            La loupe zoome sur l'état, « – » la range en étiquette en bas de la carte, × la ferme.
+            « Tout fermer » apparaît à partir de 2 fenêtres.</dd>
+      </dl>
+    </section>
+    <section id="aide-annees">
+      <h3>Le curseur des années</h3>
+      <dl>
+        <dt>Année</dt>
+        <dd>Le curseur va de <strong>1948 à 2022</strong>. L'année d'un individu est son <em>année d'exposition</em> :
+            celle où son activité ou son projet a été rendu public (le plus souvent l'année des faits ou de l'arrestation).
+            Les flèches ← → du clavier changent d'année une à une quand le curseur a le focus.</dd>
+        <dt>Histogramme</dt>
+        <dd>Les barres au-dessus du curseur donnent le total national de chaque année pour l'indicateur choisi.
+            Survoler une barre affiche son chiffre ; cliquer dessus va à cette année.</dd>
+        <dt>Lecture</dt>
+        <dd>Le bouton ▶ fait défiler les années automatiquement ; il s'arrête en 2022 ou au clic suivant.</dd>
+        <dt>Année / Cumul depuis 1948</dt>
+        <dd>« Année » ne compte que les individus de l'année choisie. « Cumul » additionne tous les individus de 1948 à l'année choisie.
+            Les fiches et la similarité suivent le même choix.</dd>
+      </dl>
+    </section>
+    <section id="aide-fiche">
+      <h3>La fiche d'un état</h3>
+      <dl>
+        <dt>Chiffres clés</dt>
+        <dd>Individus de la période, cumul depuis 1948, rang de l'état parmi les 52 zones (50 états, D.C. et Porto Rico)
+            et part du total national.</dd>
+        <dt>Tableau des indicateurs</dt>
+        <dd>Pour chaque indicateur : le nombre d'individus concernés, leur part parmi les individus de l'état, et une petite courbe
+            de 1948 à 2022 (nombre par année) ; le point de couleur marque l'année affichée.</dd>
+        <dt>Détail des variables</dt>
+        <dd>Toutes les variables retenues du fichier, regroupées par thème (activité, groupe, idéologie, radicalisation,
+            démographie, situation socio-économique, parcours personnel, antécédents, réseau, lieux).
+            Variables codées : répartition par modalité. Variables chiffrées (âge, durée…) : moyenne, médiane, minimum et maximum,
+            calculés sur les valeurs connues. « Inconnu » = −99, « Sans objet » = −88 dans le fichier.</dd>
+        <dt>Liste des individus</dt>
+        <dd>Les individus de la période : identifiant PIRUS, ville, année, âge, sexe, idéologie, violent ou non.</dd>
+      </dl>
+    </section>
+    <section id="aide-indicateurs">
+      <h3>Les 18 indicateurs</h3>
+      <table class="aide-table" id="table-indicateurs-aide">
+        <thead><tr><th>Indicateur</th><th>Critère dans le fichier</th></tr></thead>
+        <tbody>
+          <tr><th>Violents</th><td>Violent = 1</td></tr>
+          <tr><th>Idéologie islamiste</th><td>Radicalization_Islamist = 1</td></tr>
+          <tr><th>Idéologie d'extrême droite</th><td>Radicalization_Far_Right = 1</td></tr>
+          <tr><th>Idéologie d'extrême gauche</th><td>Radicalization_Far_Left = 1</td></tr>
+          <tr><th>Cause unique</th><td>Radicalization_Single_Issue = 1</td></tr>
+          <tr><th>Projet exécuté avec succès</th><td>Extent_Plot = 5</td></tr>
+          <tr><th>Incident de masse visé</th><td>Primary_Event_Mass_Casualty_Incident = 1 (codé de 1990 à 2021)</td></tr>
+          <tr><th>Combattant étranger</th><td>Foreign_Fighter = 1</td></tr>
+          <tr><th>Acteur isolé</th><td>Lone_Offender = 1</td></tr>
+          <tr><th>Membre d'une organisation formelle</th><td>Group_Membership = 3</td></tr>
+          <tr><th>Internet a joué un rôle</th><td>Internet_Radicalization = 1 ou 2</td></tr>
+          <tr><th>Réseaux sociaux ont joué un rôle</th><td>Social_Media = 1 ou 2</td></tr>
+          <tr><th>Femmes</th><td>Sex = 1</td></tr>
+          <tr><th>Moins de 25 ans</th><td>Age connu et &lt; 25</td></tr>
+          <tr><th>Passé dans l'armée américaine</th><td>Military = 1</td></tr>
+          <tr><th>Antécédents criminels</th><td>Previous_Criminal_Activity = 1, 2 ou 3</td></tr>
+          <tr><th>Troubles psychiques</th><td>Psychological = 1 ou 2</td></tr>
+          <tr><th>Immigré (1re ou 2e génération)</th><td>Immigrant_Generation = 1 ou 2</td></tr>
+        </tbody>
+      </table>
+      <p class="note-aide">Un individu peut compter dans plusieurs indicateurs (par exemple violent et d'extrême droite) :
+         les lignes ne s'additionnent pas.</p>
+    </section>
+    <section id="aide-similarite">
+      <h3>Similarité et heatmap</h3>
+      <dl>
+        <dt>À quoi ça sert</dt>
+        <dd>Voir quels états ont un profil qui ressemble à celui d'un état choisi, pour la période affichée.
+            Chaque état reçoit un score de 0 % (rien en commun) à 100 % (identique).</dd>
+        <dt>Comment l'utiliser</dt>
+        <dd>Choisir une mesure dans le menu <strong>Similarité</strong> : la carte passe en heatmap. L'état de référence est
+            le dernier état ouvert (en blanc sur la carte). Les couleurs vont du gris clair (peu similaire) au rouge foncé (très similaire) ;
+            les états sans données sont en gris bleuté. Le panneau de droite classe les états les plus proches ;
+            cliquer sur un nom ouvre sa fenêtre. « Pas de similarité » revient à la carte des effectifs.</dd>
+        <dt>Ce que l'on compare</dt>
+        <dd>Pour chaque état, le nombre d'individus concernés par chacun des indicateurs cochés (bouton <strong>Indicateurs</strong>, 18 par défaut).
+            Un indicateur est dit <em>présent</em> dans un état si au moins un individu le remplit sur la période.
+            Les états sans aucun individu n'ont pas de score (« Pas de données »).
+            En mode « Année », beaucoup d'états n'ont que quelques individus : le mode « Cumul » donne des profils plus solides.</dd>
+      </dl>
+      <table class="aide-table">
+        <thead><tr><th>Mesure</th><th>Ce qu'elle regarde</th><th>Formule</th></tr></thead>
+        <tbody>
+          <tr><th>Cosinus</th><td>Les proportions entre indicateurs, pas la taille : un petit état peut être à 100 % d'un grand
+              si ses individus se répartissent pareil.</td><td>u·v / (‖u‖ × ‖v‖)</td></tr>
+          <tr><th>Jaccard</th><td>Les indicateurs présents, sans regarder les nombres : part des indicateurs présents dans au moins un des deux états
+              qui le sont dans les deux.</td><td>|A∩B| / |A∪B|</td></tr>
+          <tr><th>Sørensen-Dice</th><td>Comme Jaccard, mais les indicateurs communs comptent double : scores plus élevés.</td><td>2|A∩B| / (|A|+|B|)</td></tr>
+          <tr><th>Tversky</th><td>Asymétrique : pénalise surtout ce que la référence A a et que B n'a pas (α = 0,8 ; β = 0,2).</td><td>|A∩B| / (|A∩B| + α|A−B| + β|B−A|)</td></tr>
+        </tbody>
+      </table>
+      <p class="note-aide">Échelle <strong>Adaptée</strong> : le score le plus faible obtenu est au plus clair et 100 % au plus foncé ;
+         échelle <strong>Fixe</strong> : de 0 % à 100 %. Avec moins de 3 indicateurs cochés, les scores ne prennent que quelques valeurs ; un avertissement s'affiche.</p>
+    </section>
+    <section id="aide-methode">
+      <h3>Données et méthode</h3>
+      <dl>
+        <dt>Source</dt>
+        <dd>Fichier « PIRUS V5 » fourni (3 528 individus), issu de la base <em>Profiles of Individual Radicalization in the United States</em>
+            du consortium START (Université du Maryland). Libellés des codes traduits du
+            <a href="https://www.start.umd.edu/sites/default/files/files/research/PIRUS%20V5%20Codebook.pdf" target="_blank" rel="noopener">codebook officiel PIRUS V5</a>.</dd>
+        <dt>Colonnes utilisées</dt>
+        <dd>Seules les colonnes dont l'en-tête est <strong>vert</strong> ou <strong>jaune</strong> dans le fichier Excel sont chargées
+            (<span id="nb-colonnes">103</span> colonnes). Les <span id="nb-exclues">21</span> colonnes à en-tête <strong>rouge</strong> sont exclues
+            et n'apparaissent nulle part dans l'application : <span id="liste-exclues"></span>.</dd>
+        <dt>Rattachement à un état</dt>
+        <dd>Chaque individu est compté une seule fois, dans son premier état (Loc_Plot_State1 ou Loc_Habitation_State1 selon l'onglet).
+            Le second état éventuel est visible dans la partie « Lieux » des fiches. Les individus dont l'état est inconnu (−99)
+            ne sont pas sur la carte mais restent comptés dans le total national affiché sous la légende.</dd>
+        <dt>Nettoyage</dt>
+        <dd>Une faute de frappe (« alifornia ») est corrigée en California, « United States » est harmonisé en « United States of America ».
+            Quelques cellules contenant du texte dans une colonne codée (par exemple un nom d'état) sont traitées comme « Inconnu ».
+            Les formules du fichier sont lues avec leurs valeurs calculées.</dd>
+        <dt>Précautions</dt>
+        <dd>PIRUS est un <strong>échantillon</strong> d'individus documentés en sources ouvertes, pas un recensement exhaustif :
+            les écarts entre états ou entre années reflètent aussi la couverture médiatique et judiciaire.
+            Washington D.C. compte beaucoup d'individus en « lieu de l'activité » car de nombreuses affaires y sont centrées (dont le 6 janvier 2021).</dd>
+      </dl>
+    </section>
+  </div>
+</dialog>
+
+<div id="corps-carte">
+  <div id="principal">
+    <div id="carte" aria-label="Carte des états des États-Unis"></div>
+    <div id="controles-carte" class="leaflet-bar-like">
+      <div id="legende" aria-live="polite"></div>
+      <div id="legende-heatmap" hidden></div>
+    </div>
+    <button type="button" id="tout-fermer" hidden>Tout fermer</button>
+    <div id="fiches"></div>
+    <div id="barre-reduites" hidden></div>
+    <div id="chargement">Chargement des données…</div>
+  </div>
+  <aside id="panneau-top" hidden aria-label="États les plus similaires">
+    <div class="entete-top">
+      <h2>Les plus similaires</h2>
+      <label class="choix-nb-top">Échelle
+        <select id="echelle-heat"><option value="adaptee" selected>Adaptée</option><option value="fixe">Fixe</option></select>
+      </label>
+    </div>
+    <p class="sous-titre-top" id="sous-titre-top"></p>
+    <div class="ref-top" id="ref-top"></div>
+    <ol id="liste-top"></ol>
+    <p class="message-top" id="message-top" hidden></p>
+    <p class="note-top">Score calculé sur la période affichée. Cliquer sur un état ouvre sa fenêtre.</p>
+  </aside>
+</div>
+
+<script src="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.js"></script>
+<script type="module" src="/js/app.js"></script>
+</body>
+</html>

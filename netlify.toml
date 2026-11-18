@@ -1,0 +1,9 @@
+# Site statique : aucune étape de construction, la carte est servie depuis public/
+[build]
+  publish = "public"
+  command = ""
+
+[[headers]]
+  for = "/data/*"
+  [headers.values]
+    Cache-Control = "public, max-age=3600, must-revalidate"
