@@ -208,7 +208,7 @@ def preparer_etats():
 
 
 # ---------- Population des états ----------
-CORRECTIONS_POP = {"District of Colombia": "District of Columbia"}
+CORRECTIONS_POP = {"District of Colombia": "District of Columbia", "Porto Rico": "Puerto Rico"}
 
 
 def preparer_population():
