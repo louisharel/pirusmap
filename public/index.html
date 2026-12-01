@@ -3,7 +3,7 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width, initial-scale=1">
-<title>Radicalisation aux États-Unis, 1948–2022 · Carte interactive</title>
+<title>Carte interactive PIRUS · 1948-2022</title>
 <meta name="description" content="Carte interactive des états américains d'après les données PIRUS : individus radicalisés par année, de 1948 à 2022, avec fiches détaillées et similarité entre états.">
 <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Crect width='16' height='16' rx='3' fill='%232b6cb0'/%3E%3Cpath d='M3 11l3-5 3 3 4-6' stroke='white' stroke-width='1.6' fill='none' stroke-linecap='round'/%3E%3C/svg%3E">
 <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/leaflet/1.9.4/leaflet.min.css">
@@ -12,7 +12,7 @@
 <body>
 <header>
   <div id="titre">
-    <h1>États-Unis · Radicalisation 1948–2022</h1>
+    <h1>États-Unis · Radicalisation 1948-2022</h1>
     <p class="sous-titre">Données PIRUS par état et par année</p>
   </div>
   <div id="zone-recherche">
@@ -92,6 +92,7 @@
     <button type="button" id="fermer-aide" aria-label="Fermer les explications">×</button>
   </div>
   <nav class="aide-sommaire" aria-label="Sommaire">
+    <a href="#aide-definitions">Définitions sommaires</a>
     <a href="#aide-utiliser">Utiliser la carte</a>
     <a href="#aide-annees">Le curseur des années</a>
     <a href="#aide-fiche">La fiche d'un état</a>
@@ -100,6 +101,18 @@
     <a href="#aide-methode">Données et méthode</a>
   </nav>
   <div class="aide-corps">
+    <section id="aide-definitions">
+      <h3>Définitions sommaires</h3>
+      <dl>
+        <dt>Individus</dt>
+        <dd>Sur le site officiel de PIRUS, on utilise le terme <strong>"Offenders"</strong> pour décrire les 3528 personnes étudiées, ce qui correspond à "agresseur"/"délinquant".
+          Ils sont décrits également comme des “extrémistes violents et non-violents qui adhèrent à des idéologies d’extrême droite, d’extrême gauche, islamistes ou à problème unique”.</dd>
+        <dt>Lieu de l'activité</dt>
+        <dd>Il s'agit de l'État où l'activité extrémiste d'un individu était centrée (lieu de l'arrestation, de l'entraînement ou de la cible visée).</dd>
+        <dt>Lieu d'habitation</dt>
+        <dd>Le lieu d'habitation décrit simplement l'État dans lequel l'individu a passé le plus de temps.</dd>
+      </dl>
+    </section>
     <section id="aide-utiliser">
       <h3>Utiliser la carte</h3>
       <dl>
@@ -139,7 +152,7 @@
             Re-cliquer un état déjà ouvert ramène sa fenêtre au premier plan. Le survol affiche le nom et la valeur.</dd>
         <dt>Fenêtres</dt>
         <dd>Attraper l'en-tête pour déplacer ; coin bas-droit pour redimensionner ; double-clic sur l'en-tête pour la remettre en place.
-            La loupe zoome sur l'état, « – » la range en étiquette en bas de la carte, × la ferme.
+            La loupe zoome sur l'état, « - » la range en étiquette en bas de la carte, × la ferme.
             « Tout fermer » apparaît à partir de 2 fenêtres.</dd>
       </dl>
     </section>
@@ -173,7 +186,7 @@
         <dd>Toutes les variables retenues du fichier, regroupées par thème (activité, groupe, idéologie, radicalisation,
             démographie, situation socio-économique, parcours personnel, antécédents, réseau, lieux).
             Variables codées : répartition par modalité. Variables chiffrées (âge, durée…) : moyenne, médiane, minimum et maximum,
-            calculés sur les valeurs connues. « Inconnu » = −99, « Sans objet » = −88 dans le fichier.</dd>
+            calculés sur les valeurs connues. « Inconnu » = -99, « Sans objet » = -88 dans le fichier.</dd>
         <dt>Liste des individus</dt>
         <dd>Les individus de la période : identifiant PIRUS, ville, année, âge, sexe, idéologie, violent ou non.</dd>
       </dl>
@@ -231,7 +244,7 @@
           <tr><th>Jaccard</th><td>Les indicateurs présents, sans regarder les nombres : part des indicateurs présents dans au moins un des deux états
               qui le sont dans les deux.</td><td>|A∩B| / |A∪B|</td></tr>
           <tr><th>Sørensen-Dice</th><td>Comme Jaccard, mais les indicateurs communs comptent double : scores plus élevés.</td><td>2|A∩B| / (|A|+|B|)</td></tr>
-          <tr><th>Tversky</th><td>Asymétrique : pénalise surtout ce que la référence A a et que B n'a pas (α = 0,8 ; β = 0,2).</td><td>|A∩B| / (|A∩B| + α|A−B| + β|B−A|)</td></tr>
+          <tr><th>Tversky</th><td>Asymétrique : pénalise surtout ce que la référence A a et que B n'a pas (α = 0,8 ; β = 0,2).</td><td>|A∩B| / (|A∩B| + α|A-B| + β|B-A|)</td></tr>
         </tbody>
       </table>
       <p class="note-aide">Échelle <strong>Adaptée</strong> : le score le plus faible obtenu est au plus clair et 100 % au plus foncé ;
@@ -250,7 +263,7 @@
             et n'apparaissent nulle part dans l'application : <span id="liste-exclues"></span>.</dd>
         <dt>Rattachement à un état</dt>
         <dd>Chaque individu est compté une seule fois, dans son premier état (Loc_Plot_State1 ou Loc_Habitation_State1 selon l'onglet).
-            Le second état éventuel est visible dans la partie « Lieux » des fiches. Les individus dont l'état est inconnu (−99)
+            Le second état éventuel est visible dans la partie « Lieux » des fiches. Les individus dont l'état est inconnu (-99)
             ne sont pas sur la carte mais restent comptés dans le total national affiché sous la légende.</dd>
         <dt>Nettoyage</dt>
         <dd>Une faute de frappe (« alifornia ») est corrigée en California, « United States » est harmonisé en « United States of America ».
