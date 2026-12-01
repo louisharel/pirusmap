@@ -582,6 +582,7 @@ function dessinerHistogramme() {
   };
   svg.onmouseleave = () => { bulleH.hidden = true; };
   svg.onclick = e => { const r = e.target.closest("rect.cible"); if (r) { arreterLecture(); changerAnnee(AN_MIN + +r.dataset.a); } };
+  appliquerFrisePartis();
 }
 function majBarreAnnees() {
   $("annee-valeur").textContent = etat.annee;
@@ -593,13 +594,49 @@ function majBarreAnnees() {
 }
 
 // ---------- Présidents (années d'élection) ----------
-let presidents = [], presidentParAnnee = {}, presidentAffiche = null, minuteriePresident = null;
+let presidents = [], presidentParAnnee = {}, partiParAnnee = {}, presidentAffiche = null, minuteriePresident = null;
+
+function construirePartisParAnnee() {
+  partiParAnnee = {};
+  if (!presidents.length) return;
+  const tri = [...presidents].sort((a, b) => a.annee - b.annee);
+  for (let an = AN_MIN; an <= AN_MAX; an++) {
+    // Le président élu à l'année E entre en fonction en janvier de E + 1
+    let courant = tri[0];
+    for (const p of tri) {
+      if (p.annee + 1 <= an) courant = p;
+      else break;
+    }
+    partiParAnnee[an] = classeParti(courant.parti);
+  }
+}
+
+function appliquerFrisePartis() {
+  const curseur = $("curseur-annee");
+  const w = curseur.clientWidth;
+  if (!w || !Object.keys(partiParAnnee).length) return;
+
+  const COUL = { democrate: "#2563eb", republicain: "#dc2626" };
+  const stops = [];
+
+  for (let a = 0; a < NB_AN; a++) {
+    const an = AN_MIN + a;
+    const coul = COUL[partiParAnnee[an]] || "#cbd5e1";
+    // Frontières à mi-chemin entre deux années consécutives
+    const xDeb = a === 0 ? 0 : (xAnnee(a - 1, w) + xAnnee(a, w)) / 2;
+    const xFin = a === NB_AN - 1 ? w : (xAnnee(a, w) + xAnnee(a + 1, w)) / 2;
+    stops.push(`${coul} ${xDeb.toFixed(1)}px`, `${coul} ${xFin.toFixed(1)}px`);
+  }
+
+  curseur.style.setProperty("--piste-partis", `linear-gradient(90deg, ${stops.join(", ")})`);
+}
 async function chargerPresidents() {
   try {
     const r = await fetch("/data/presidents.json");
     if (!r.ok) throw new Error(r.status);
     presidents = (await r.json()).presidents.sort((x, y) => x.annee - y.annee);
     presidentParAnnee = Object.fromEntries(presidents.map(p => [p.annee, p]));
+    construirePartisParAnnee();
     dessinerHistogramme();
   } catch (e) { console.error("Présidents indisponibles", e); }
 }

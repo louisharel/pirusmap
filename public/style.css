@@ -89,7 +89,45 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 #histogramme rect.barre.active { fill: var(--bleu-fonce); }
 #histogramme rect.cible { fill: transparent; }
 #histogramme rect.cible:hover + rect.barre, #histogramme rect.barre.survol { fill: #256abf; }
-#curseur-annee { width: 100%; margin: 2px 0 0; display: block; accent-color: var(--bleu); cursor: pointer; height: 18px; }
+#curseur-annee {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 100%;
+  margin: 2px 0 0;
+  display: block;
+  cursor: pointer;
+  height: 18px;
+  background: transparent;
+}
+#curseur-annee::-webkit-slider-runnable-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--piste-partis, #d5dce6);
+}
+#curseur-annee::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  appearance: none;
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--encre);
+  border: 2px solid white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+  margin-top: -5px;
+}
+#curseur-annee::-moz-range-track {
+  height: 6px;
+  border-radius: 999px;
+  background: var(--piste-partis, #d5dce6);
+}
+#curseur-annee::-moz-range-thumb {
+  width: 16px;
+  height: 16px;
+  border-radius: 50%;
+  background: var(--encre);
+  border: 2px solid white;
+  box-shadow: 0 1px 4px rgba(0, 0, 0, 0.35);
+}
 #graduations { position: relative; height: 14px; font-size: 11px; color: var(--encre-3); font-variant-numeric: tabular-nums; }
 #graduations span { position: absolute; transform: translateX(-50%); top: 0; }
 #bulle-histo { position: absolute; z-index: 7000; bottom: calc(100% - 4px); transform: translateX(-50%); pointer-events: none; white-space: nowrap;
