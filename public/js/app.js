@@ -68,6 +68,7 @@ async function charger() {
     construireInterface(geo);
     toutMettreAJour();
     $("chargement").hidden = true;
+    chargerPresidents();
   } catch (e) {
     console.error(e);
     $("chargement").textContent = "Impossible de charger les données. Rechargez la page.";
@@ -379,6 +380,7 @@ function construireInterface(geo) {
   $("annee-suiv").addEventListener("click", () => { arreterLecture(); changerAnnee(etat.annee + 1); });
   $("lecture").addEventListener("click", basculerLecture);
   construireGraduations();
+  construirePresidents();
   new ResizeObserver(() => dessinerHistogramme()).observe($("zone-curseur"));
 
   // Explications
@@ -564,6 +566,10 @@ function dessinerHistogramme() {
     html += `<rect class="cible" data-a="${a}" x="${x - pas / 2}" y="0" width="${pas}" height="${h}"></rect>` +
             `<rect class="barre ${cls}" x="${x - lb / 2}" y="${h - hb}" width="${lb}" height="${hb}" rx="${Math.min(2, lb / 2)}" pointer-events="none"></rect>`;
   });
+  for (const p of presidents) {
+    const a = p.annee - AN_MIN;
+    if (a >= 0 && a < NB_AN) html += `<circle class="election" cx="${xAnnee(a, w)}" cy="-4" r="2.4" pointer-events="none"></circle>`;
+  }
   svg.innerHTML = html;
   document.querySelectorAll("#graduations span").forEach(s => { s.style.left = xAnnee(+s.dataset.a, w) + "px"; });
   const bulleH = $("bulle-histo");
@@ -584,6 +590,125 @@ function majBarreAnnees() {
   const quoi = courtIndicateur(kc, n);
   $("annee-detail").textContent = (etat.periode === "cumul" ? `depuis ${AN_MIN} · ` : "") + `${fmt.format(n)} ${quoi}`;
   dessinerHistogramme();
+}
+
+// ---------- Présidents (années d'élection) ----------
+let presidents = [], presidentParAnnee = {}, presidentAffiche = null, minuteriePresident = null;
+async function chargerPresidents() {
+  try {
+    const r = await fetch("/data/presidents.json");
+    if (!r.ok) throw new Error(r.status);
+    presidents = (await r.json()).presidents.sort((x, y) => x.annee - y.annee);
+    presidentParAnnee = Object.fromEntries(presidents.map(p => [p.annee, p]));
+    dessinerHistogramme();
+  } catch (e) { console.error("Présidents indisponibles", e); }
+}
+function construirePresidents() {
+  const zone = $("zone-curseur"), bulle = $("bulle-president"), dlg = $("fiche-president");
+  const cacherBientot = () => { annulerCacher(); minuteriePresident = setTimeout(cacherBullePresident, 450); };
+  // Année survolée sur la frise (histogramme, curseur ou graduations), d'après la position horizontale
+  zone.addEventListener("mousemove", e => {
+    if (bulle.contains(e.target)) return;
+    const w = $("histogramme").clientWidth;
+    const x = e.clientX - zone.getBoundingClientRect().left;
+    const a = Math.round((x - MARGE_CURSEUR) / ((w - 2 * MARGE_CURSEUR) / (NB_AN - 1)));
+    const p = presidentParAnnee[AN_MIN + a];
+    if (p) { annulerCacher(); montrerBullePresident(p, xAnnee(a, w)); }
+    else if (presidentAffiche && !minuteriePresident) cacherBientot();
+  });
+  zone.addEventListener("mouseleave", cacherBientot);
+  bulle.addEventListener("mouseenter", annulerCacher);
+  bulle.addEventListener("mouseleave", cacherBientot);
+  $("bouton-president").addEventListener("click", () => { if (presidentAffiche) ouvrirFichePresident(presidentAffiche); });
+  $("bouton-president").addEventListener("blur", cacherBientot);
+  // Fiche
+  $("fermer-president").addEventListener("click", () => dlg.close());
+  dlg.addEventListener("click", e => { if (e.target === dlg) dlg.close(); });
+  $("president-prec").addEventListener("click", () => naviguerPresident(-1));
+  $("president-suiv").addEventListener("click", () => naviguerPresident(1));
+  dlg.addEventListener("keydown", e => {
+    if (e.key === "ArrowLeft") { e.preventDefault(); naviguerPresident(-1); }
+    if (e.key === "ArrowRight") { e.preventDefault(); naviguerPresident(1); }
+  });
+}
+function annulerCacher() { clearTimeout(minuteriePresident); minuteriePresident = null; }
+function montrerBullePresident(p, x) {
+  const bulle = $("bulle-president");
+  if (presidentAffiche !== p) {
+    presidentAffiche = p;
+    $("bulle-president-photo").src = p.photo || "";
+    $("bulle-president-annee").textContent = `Élection de ${p.annee}`;
+    $("bulle-president-nom").textContent = nomCourt(p.nom);
+    $("bouton-president").setAttribute("aria-label", `Élection de ${p.annee} : ${p.nom}. Ouvrir la fiche du président`);
+  }
+  bulle.hidden = false;
+  // On garde la bulle dans la zone visible
+  const zw = $("zone-curseur").clientWidth, bw = bulle.offsetWidth;
+  bulle.style.left = Math.max(bw / 2 - 20, Math.min(zw - bw / 2 + 20, x)) + "px";
+  bulle.style.setProperty("--fleche", (x - parseFloat(bulle.style.left) + bw / 2) + "px");
+}
+function cacherBullePresident() {
+  minuteriePresident = null;
+  if (document.activeElement === $("bouton-president")) return;
+  $("bulle-president").hidden = true;
+  presidentAffiche = null;
+}
+// « James Earl Carter Jr. (Jimmy Carter) » → « Jimmy Carter » ; sinon le nom complet
+const nomCourt = nom => (nom.match(/\(([^)]+)\)/) || [, nom])[1];
+const nomSansAlias = nom => nom.replace(/\s*\([^)]*\)\s*$/, "");
+function classeParti(parti) {
+  const t = sansAccents(parti);
+  return t.includes("democrat") ? "democrate" : t.includes("republicain") ? "republicain" : "";
+}
+let presidentFiche = null;
+function naviguerPresident(d) {
+  const i = presidents.indexOf(presidentFiche) + d;
+  if (i >= 0 && i < presidents.length) ouvrirFichePresident(presidents[i]);
+}
+function ouvrirFichePresident(p) {
+  presidentFiche = p;
+  const i = presidents.indexOf(p), prec = presidents[i - 1];
+  const reelu = prec && prec.nom === p.nom;
+  // Président sortant au moment de l'élection : successeur éventuel du mandat précédent, sinon l'élu précédent
+  const sortant = prec ? (prec.successeur ? prec.successeur.nom : prec.nom) : null;
+  const succede = sortant && sortant === p.nom && !reelu;
+  const statut = reelu ? "Réélu" : succede ? "Élu (déjà président en exercice)" : "Élu";
+  const photo = (src, nom, cls) => src
+    ? `<img class="${cls}" src="${esc(src)}" alt="Portrait de ${esc(nom)}" width="250" height="250">`
+    : `<div class="${cls} sans-photo" aria-hidden="true"></div>`;
+  const s = p.successeur;
+  $("president-titre").textContent = `Élection présidentielle de ${p.annee}`;
+  $("president-corps").innerHTML = `
+    <div class="president-principal">
+      ${photo(p.photo, p.nom, "portrait")}
+      <div class="president-infos">
+        <p class="statut">${esc(statut)} en ${p.annee}</p>
+        <h3>${esc(nomSansAlias(p.nom))}</h3>
+        ${nomCourt(p.nom) !== p.nom ? `<p class="alias">dit ${esc(nomCourt(p.nom))}</p>` : ""}
+        <dl>
+          <dt>Année d'élection</dt><dd>${p.annee}</dd>
+          <dt>Parti politique</dt><dd><span class="parti ${classeParti(p.parti)}">${esc(p.parti || "—")}</span></dd>
+          ${reelu ? `<dt>Mandat</dt><dd>Second mandat consécutif</dd>` : ""}
+        </dl>
+      </div>
+    </div>
+    ${s ? `<section class="succession" aria-label="Succession en cours de mandat">
+      <h4>Succession en cours de mandat</h4>
+      <div class="succession-ligne">
+        ${photo(s.photo, s.nom, "portrait-petit")}
+        <div>
+          <p class="succ-nom"><span>Successeur</span><strong>${esc(s.nom)}</strong></p>
+          ${s.raison ? `<p class="raison">${esc(s.raison)}</p>` : ""}
+        </div>
+      </div>
+    </section>` : ""}
+    <p class="source-president">Source : fichier « US_Presidents_List_1948-2020.xlsx ».</p>`;
+  $("president-prec").disabled = i <= 0;
+  $("president-suiv").disabled = i >= presidents.length - 1;
+  const dlg = $("fiche-president");
+  if (!dlg.open) dlg.showModal();
+  $("bulle-president").hidden = true;
+  presidentAffiche = null;
 }
 
 // ---------- Critères de similarité ----------

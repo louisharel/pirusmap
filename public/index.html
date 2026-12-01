@@ -79,12 +79,30 @@
     <input type="range" id="curseur-annee" min="1948" max="2022" step="1" value="2021" aria-label="Année">
     <div id="graduations" aria-hidden="true"></div>
     <div id="bulle-histo" role="tooltip" hidden></div>
+    <div id="bulle-president" hidden>
+      <button type="button" id="bouton-president" aria-haspopup="dialog">
+        <img id="bulle-president-photo" alt="" width="44" height="44">
+        <span class="texte"><span id="bulle-president-annee"></span><strong id="bulle-president-nom"></strong><small>Voir la fiche</small></span>
+      </button>
+    </div>
   </div>
   <div class="segments" id="choix-periode" role="radiogroup" aria-label="Période">
     <button type="button" role="radio" data-periode="annee" aria-checked="true" title="Individus de l'année choisie uniquement">Année</button>
     <button type="button" role="radio" data-periode="cumul" aria-checked="false" title="Tous les individus de 1948 jusqu'à l'année choisie">Cumul depuis 1948</button>
   </div>
 </section>
+
+<dialog id="fiche-president" aria-labelledby="president-titre">
+  <div class="aide-entete">
+    <button type="button" id="president-prec" class="nav-president" aria-label="Élection précédente">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="M9 2 4 7l5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <h2 id="president-titre">Élection présidentielle</h2>
+    <button type="button" id="president-suiv" class="nav-president" aria-label="Élection suivante">
+      <svg width="14" height="14" viewBox="0 0 14 14" aria-hidden="true"><path d="m5 2 5 5-5 5" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <button type="button" id="fermer-president" class="fermer-dialogue" aria-label="Fermer la fiche du président">×</button>
+  </div>
+  <div id="president-corps"></div>
+</dialog>
 
 <dialog id="aide" aria-labelledby="aide-titre">
   <div class="aide-entete">
@@ -162,6 +180,10 @@
         <dt>Histogramme</dt>
         <dd>Les barres au-dessus du curseur donnent le total national de chaque année pour l'indicateur choisi.
             Survoler une barre affiche son chiffre ; cliquer dessus va à cette année.</dd>
+        <dt>Présidents</dt>
+        <dd>Les années d'élection présidentielle (1948, 1952… 2020) sont marquées d'un point bleu au-dessus des barres.
+            En les survolant, une bulle montre la photo du président élu ; un clic dessus ouvre sa fiche
+            (nom complet, parti et, pour John F. Kennedy et Richard Nixon, le successeur et la raison de la succession).</dd>
         <dt>Lecture</dt>
         <dd>Le bouton ▶ fait défiler les années automatiquement ; il s'arrête en 2022 ou au clic suivant.</dd>
         <dt>Année / Cumul depuis 1948</dt>

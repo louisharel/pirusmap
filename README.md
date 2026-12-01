@@ -5,6 +5,7 @@ Carte interactive des états américains construite à partir du fichier **PIRUS
 ## Fonctionnalités
 
 - **Curseur des années 1948 → 2022**, avec un histogramme du total national par année au-dessus, des boutons année précédente / suivante et une lecture animée. Deux modes : *Année* (individus de l'année seule) ou *Cumul depuis 1948*.
+- **Présidents sur la frise** : les années d'élection (1948 → 2020) sont marquées d'un point ; en les survolant, une bulle montre la photo du président élu, et un clic ouvre sa fiche (nom complet, parti, réélection, et pour Kennedy et Nixon le successeur et la raison de la succession), d'après `data/US_Presidents_List_1948-2020.xlsx`.
 - **Carte légendée** (50 états, Washington D.C. et Porto Rico ; Alaska, Hawaï et Porto Rico en encarts). On choisit ce qui est compté : tous les individus ou l'un des 18 indicateurs (violents, idéologies, projets réussis, rôle d'Internet, femmes, anciens militaires…), en nombre, en % (du total national ou des individus de l'état) ou en % des habitants de l'état (population annuelle 1948–2022). L'échelle des couleurs peut être commune à toutes les années (pour comparer pendant l'animation) ou propre à l'année affichée.
 - **Deux façons de placer un individu** : par le lieu de son activité extrémiste, ou par son lieu d'habitation.
 - **Fenêtres d'état** (jusqu'à 6 en même temps, chacune avec sa couleur) : chiffres clés, tableau des indicateurs avec courbes de 1948 à 2022, détail de toutes les variables retenues regroupées par thème, et liste des individus. On peut les déplacer, les redimensionner, les réduire ou zoomer dessus.
@@ -41,10 +42,17 @@ python3 scripts/prepare_data.py
 
 Le script régénère `public/data/pirus.json` (colonnes vertes et jaunes), `public/data/etats.json` (contours et encarts) et `public/data/population.json` (habitants par état et par année, d'après `data/Population US 1948-2022.xlsx`).
 
+La liste des présidents se régénère sans dépendance externe (les photos sont des images intégrées aux cellules Excel) :
+
+```bash
+python3 scripts/prepare_presidents.py   # → public/data/presidents.json et public/img/presidents/
+```
+
 ## Structure
 
 ```
 data/                    sources : fichier Excel fourni et contours bruts des états
+scripts/prepare_presidents.py  liste des présidents et photos extraites du fichier Excel
 scripts/prepare_data.py  conversion Excel → JSON (exclusion des colonnes rouges, nettoyage) et encarts
 public/index.html        page, bandeau, curseur des années, Explications
 public/style.css         styles
