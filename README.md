@@ -1,11 +1,11 @@
-# États-Unis · Radicalisation 1948–2022
+# Apprentissage interprétable des Profiles of Individual Radicalization in the United States (PIRUS) · 1948–2022
 
 Carte interactive des états américains construite à partir du fichier **PIRUS V5** (*Profiles of Individual Radicalization in the United States*, consortium START, Université du Maryland). Elle reprend l'esprit de la carte des communes de France de référence (carte sans fond, bandeau clair à liseré bleu, fenêtres flottantes par zone, similarité en heatmap), avec deux différences : les données sont celles de PIRUS, et la carte évolue **année par année grâce à un curseur de 1948 à 2022**.
 
 ## Fonctionnalités
 
 - **Curseur des années 1948 → 2022**, avec un histogramme du total national par année au-dessus, des boutons année précédente / suivante et une lecture animée. Deux modes : *Année* (individus de l'année seule) ou *Cumul depuis 1948*.
-- **Carte en dégradé de bleu** (50 états, Washington D.C. et Porto Rico ; Alaska, Hawaï et Porto Rico en encarts). On choisit ce qui est compté : tous les individus ou l'un des 18 indicateurs (violents, idéologies, projets réussis, rôle d'Internet, femmes, anciens militaires…), en nombre, en % (du total national ou des individus de l'état) ou en % des habitants de l'état (population annuelle 1948–2022). L'échelle des couleurs peut être commune à toutes les années (pour comparer pendant l'animation) ou propre à l'année affichée.
+- **Carte légendée** (50 états, Washington D.C. et Porto Rico ; Alaska, Hawaï et Porto Rico en encarts). On choisit ce qui est compté : tous les individus ou l'un des 18 indicateurs (violents, idéologies, projets réussis, rôle d'Internet, femmes, anciens militaires…), en nombre, en % (du total national ou des individus de l'état) ou en % des habitants de l'état (population annuelle 1948–2022). L'échelle des couleurs peut être commune à toutes les années (pour comparer pendant l'animation) ou propre à l'année affichée.
 - **Deux façons de placer un individu** : par le lieu de son activité extrémiste, ou par son lieu d'habitation.
 - **Fenêtres d'état** (jusqu'à 6 en même temps, chacune avec sa couleur) : chiffres clés, tableau des indicateurs avec courbes de 1948 à 2022, détail de toutes les variables retenues regroupées par thème, et liste des individus. On peut les déplacer, les redimensionner, les réduire ou zoomer dessus.
 - **Similarité entre états** (cosinus, Jaccard, Sørensen-Dice, Tversky) sur les indicateurs choisis, affichée en heatmap avec le classement des 10 états les plus proches.
