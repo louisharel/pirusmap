@@ -1,0 +1,129 @@
+{
+ "source": "US_Presidents_List_1948-2020.xlsx",
+ "presidents": [
+  {
+   "annee": 1948,
+   "nom": "Harry S. Truman",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/harry-s-truman.jpg"
+  },
+  {
+   "annee": 1952,
+   "nom": "Dwight D. Eisenhower",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/dwight-d-eisenhower.jpg"
+  },
+  {
+   "annee": 1956,
+   "nom": "Dwight D. Eisenhower",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/dwight-d-eisenhower.jpg"
+  },
+  {
+   "annee": 1960,
+   "nom": "John Fitzgerald Kennedy",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/john-fitzgerald-kennedy.jpg",
+   "successeur": {
+    "nom": "Lyndon Baines Johnson",
+    "photo": "/img/presidents/lyndon-baines-johnson.jpg",
+    "raison": "Assassinat de John F. Kennedy le 22 novembre 1963 à Dallas (Texas)."
+   }
+  },
+  {
+   "annee": 1964,
+   "nom": "Lyndon Baines Johnson",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/lyndon-baines-johnson.jpg"
+  },
+  {
+   "annee": 1968,
+   "nom": "Richard Milhous Nixon",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/richard-milhous-nixon.jpg"
+  },
+  {
+   "annee": 1972,
+   "nom": "Richard Milhous Nixon",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/richard-milhous-nixon.jpg",
+   "successeur": {
+    "nom": "Gerald Rudolph Ford",
+    "photo": "/img/presidents/gerald-rudolph-ford.jpg",
+    "raison": "Démission de Richard Nixon le 9 août 1974 à la suite du scandale du Watergate."
+   }
+  },
+  {
+   "annee": 1976,
+   "nom": "James Earl Carter Jr. (Jimmy Carter)",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/james-earl-carter-jr-jimmy-carter.jpg"
+  },
+  {
+   "annee": 1980,
+   "nom": "Ronald Wilson Reagan",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/ronald-wilson-reagan.jpg"
+  },
+  {
+   "annee": 1984,
+   "nom": "Ronald Wilson Reagan",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/ronald-wilson-reagan.jpg"
+  },
+  {
+   "annee": 1988,
+   "nom": "George Herbert Walker Bush",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/george-herbert-walker-bush.jpg"
+  },
+  {
+   "annee": 1992,
+   "nom": "William Jefferson Clinton (Bill Clinton)",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/william-jefferson-clinton-bill-clinton.jpg"
+  },
+  {
+   "annee": 1996,
+   "nom": "William Jefferson Clinton (Bill Clinton)",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/william-jefferson-clinton-bill-clinton.jpg"
+  },
+  {
+   "annee": 2000,
+   "nom": "George Walker Bush",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/george-walker-bush.jpg"
+  },
+  {
+   "annee": 2004,
+   "nom": "George Walker Bush",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/george-walker-bush.jpg"
+  },
+  {
+   "annee": 2008,
+   "nom": "Barack Hussein Obama II",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/barack-hussein-obama-ii.jpg"
+  },
+  {
+   "annee": 2012,
+   "nom": "Barack Hussein Obama II",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/barack-hussein-obama-ii.jpg"
+  },
+  {
+   "annee": 2016,
+   "nom": "Donald John Trump",
+   "parti": "Parti républicain",
+   "photo": "/img/presidents/donald-john-trump.jpg"
+  },
+  {
+   "annee": 2020,
+   "nom": "Joseph Robinette Biden Jr. (Joe Biden)",
+   "parti": "Parti démocrate",
+   "photo": "/img/presidents/joseph-robinette-biden-jr-joe-biden.jpg"
+  }
+ ]
+}
