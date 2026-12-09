@@ -1125,36 +1125,60 @@ function tableIndividus(f, liste) {
 // ---------- Matrices de similarité (Année × année & État × année) ----------
 const etatMatrice = { vue: "annees", tri: "similarite", ouverte: false };
 const MIN_ANNEES_MATRICE = 5;
+const BLEU_MATRICE = ["#e6f0fc", "#c2daf8", "#93bef2", "#5d9ce6", "#2b6cb0", "#1d4f91", "#0f2f5c"];
 let observateurMatrice = null;
 let modeleMatriceCourant = null;
+let survolMatrice = null;
+
+function couleurBleuMatrice(s) {
+  if (s === null || s === undefined) return SANS_DONNEES_HEAT;
+  const t = Math.max(0, Math.min(1, s));
+  return BLEU_MATRICE[Math.min(BLEU_MATRICE.length - 1, Math.floor(t * BLEU_MATRICE.length))];
+}
+
+function synchroniserControlesMatrice() {
+  const estEtats = etatMatrice.vue === "etats";
+  if (!estEtats) etatMatrice.tri = "similarite";
+  $("choix-tri-matrice").hidden = !estEtats;
+  document.querySelectorAll("#choix-tri-matrice button").forEach(b => {
+    b.setAttribute("aria-checked", b.dataset.tri === etatMatrice.tri);
+  });
+}
 
 function construireMatrices() {
   const dlg = $("matrices-similarite");
   $("ouvrir-matrices").addEventListener("click", () => {
     etatMatrice.ouverte = true;
+    survolMatrice = null;
+    synchroniserControlesMatrice();
     majMatrices();
     if (!dlg.open) dlg.showModal();
     demarrerObservateurMatrice();
   });
   $("fermer-matrices").addEventListener("click", () => {
     etatMatrice.ouverte = false;
+    survolMatrice = null;
     arreterObservateurMatrice();
     dlg.close();
   });
   dlg.addEventListener("click", e => {
     if (e.target === dlg) {
       etatMatrice.ouverte = false;
+      survolMatrice = null;
       arreterObservateurMatrice();
       dlg.close();
     }
   });
   radio("#choix-vue-matrice", "vue", v => {
     etatMatrice.vue = v;
-    $("choix-tri-matrice").hidden = v !== "etats";
+    survolMatrice = null;
+    synchroniserControlesMatrice();
     majMatrices();
   });
   radio("#choix-tri-matrice", "tri", t => {
+    if (etatMatrice.vue !== "etats") return;
     etatMatrice.tri = t;
+    survolMatrice = null;
     majMatrices();
   });
 }
@@ -1204,6 +1228,7 @@ function calculerDonneesMatrices() {
     });
   });
 
+  const triActif = etatMatrice.vue === "etats" ? etatMatrice.tri : "similarite";
   const lignesEtats = zones.map(z => {
     const valeurs = Array.from({ length: NB_AN }, (_, a) => {
       if (!aDonneesAnnee(z.nom, a) || !aDonneesAnnee(ref, a)) return null;
@@ -1222,7 +1247,7 @@ function calculerDonneesMatrices() {
   }).sort((a, b) => {
     if (a.nom === ref) return -1;
     if (b.nom === ref) return 1;
-    return etatMatrice.tri === "alphabetique"
+    return triActif === "alphabetique"
       ? a.libelle.localeCompare(b.libelle, "fr")
       : b.moyenne - a.moyenne;
   });
@@ -1232,13 +1257,14 @@ function calculerDonneesMatrices() {
 
 function majMatrices() {
   if (!etatMatrice.ouverte || !zones.length) return;
+  synchroniserControlesMatrice();
   modeleMatriceCourant = calculerDonneesMatrices();
   const { nomRef, mesure } = modeleMatriceCourant;
   const nomMesure = $("liste-similarites").querySelector(`option[value="${mesure}"]`)?.textContent || mesure;
   $("matrices-titre").textContent = `Évolution temporelle · ${nomMesure} (réf. : ${nomRef})`;
 
   const texteExplicatif = etatMatrice.vue === "annees"
-    ? `Chaque case compare le profil (${LIEUX[etat.lieu].libelle.toLowerCase()}, ${libellePeriode()}) de ${nomRef} entre deux années. Cliquez sur une case pour afficher l'année de la colonne.`
+    ? `Chaque case compare le profil (${LIEUX[etat.lieu].libelle.toLowerCase()}, ${libellePeriode()}) de ${nomRef} entre deux années. Passez la souris pour mettre en évidence la ligne et la colonne, ou cliquez pour afficher l'année de la colonne.`
     : `Chaque ligne est un état, chaque colonne une année : la couleur indique la similarité avec ${nomRef} (${LIEUX[etat.lieu].libelle.toLowerCase()}). ${
         etatMatrice.tri === "similarite"
           ? `Tri : similarité moyenne sur les années présentes (états présents moins de ${MIN_ANNEES_MATRICE} ans en bas). `
@@ -1253,7 +1279,7 @@ function majMatrices() {
     <div class="matrice-bulle" id="bulle-matrice" hidden></div>
     <div class="matrice-legende">
       <span>Similarité (0–100 %)</span>
-      <span class="degrade" style="background:linear-gradient(90deg,${HEAT.join(",")})"></span>
+      <span class="degrade" style="background:linear-gradient(90deg,${BLEU_MATRICE.join(",")})"></span>
       <span class="pastille-vide" style="background:${SANS_DONNEES_HEAT}"></span>
       <span>Pas de donnée</span>
     </div>`;
@@ -1290,41 +1316,43 @@ function rendreCanvasMatrice() {
   ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
   ctx.clearRect(0, 0, largeur, hauteur);
 
-  const heatEchelle = { min: 0 };
   for (let i = 0; i < lignes.length; i++) {
     for (let j = 0; j < colonnes.length; j++) {
       const v = valeurs[i][j];
-      ctx.fillStyle = v === null || v === undefined ? SANS_DONNEES_HEAT : couleurHeat(v, heatEchelle);
+      ctx.fillStyle = v === null || v === undefined ? SANS_DONNEES_HEAT : couleurBleuMatrice(v);
       ctx.fillRect(margeGauche + j * largeurCase, margeHaut + i * hauteurCase, largeurCase + 0.5, hauteurCase + 0.5);
     }
   }
 
-  const idxAnActive = iA();
+  const iSurvol = survolMatrice ? survolMatrice.i : -1;
+  const jSurvol = survolMatrice ? survolMatrice.j : -1;
+
   ctx.font = "10px system-ui, -apple-system, sans-serif";
   ctx.textBaseline = "middle";
   lignes.forEach((nom, i) => {
-    const estActive = estAnnees ? i === idxAnActive : m.lignesEtats[i]?.nom === m.ref;
-    const montrer = estAnnees ? (m.annees[i] % 5 === 0 || estActive) : true;
+    const estSurvol = i === iSurvol;
+    const montrer = estAnnees ? (m.annees[i] % 5 === 0 || estSurvol) : true;
     if (!montrer) return;
-    ctx.fillStyle = estActive ? "#c05621" : "#4a5568";
+    ctx.fillStyle = estSurvol ? "#c05621" : "#4a5568";
     ctx.textAlign = "right";
     ctx.fillText(nom.length > 22 ? nom.slice(0, 21) + "…" : nom, margeGauche - 6, margeHaut + (i + 0.5) * hauteurCase);
   });
   colonnes.forEach((nom, j) => {
-    const estActive = j === idxAnActive;
-    if (m.annees[j] % 5 !== 0 && !estActive) return;
-    ctx.fillStyle = estActive ? "#c05621" : "#4a5568";
+    const estSurvol = j === jSurvol;
+    if (m.annees[j] % 5 !== 0 && !estSurvol) return;
+    ctx.fillStyle = estSurvol ? "#c05621" : "#4a5568";
     ctx.textAlign = "center";
     ctx.fillText(nom, margeGauche + (j + 0.5) * largeurCase, margeHaut / 2);
   });
 
-  if (idxAnActive >= 0 && idxAnActive < colonnes.length) {
+  if (survolMatrice) {
     ctx.strokeStyle = "#c05621";
     ctx.lineWidth = 1.5;
-    ctx.strokeRect(margeGauche + idxAnActive * largeurCase, margeHaut, largeurCase, hauteurCase * lignes.length);
-    if (estAnnees) {
-      ctx.strokeRect(margeGauche, margeHaut + idxAnActive * hauteurCase, largeurCase * colonnes.length, hauteurCase);
-    }
+    ctx.strokeRect(margeGauche + jSurvol * largeurCase, margeHaut, largeurCase, hauteurCase * lignes.length);
+    ctx.strokeRect(margeGauche, margeHaut + iSurvol * hauteurCase, largeurCase * colonnes.length, hauteurCase);
+    ctx.strokeStyle = "#ffffff";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(margeGauche + jSurvol * largeurCase, margeHaut + iSurvol * hauteurCase, largeurCase, hauteurCase);
   }
 
   const caseSousPointeur = e => {
@@ -1340,7 +1368,15 @@ function rendreCanvasMatrice() {
   const bulle = $("bulle-matrice");
   canvas.onmousemove = e => {
     const c = caseSousPointeur(e);
-    if (!c) { bulle.hidden = true; return; }
+    if (!c) {
+      bulle.hidden = true;
+      if (survolMatrice) { survolMatrice = null; rendreCanvasMatrice(); }
+      return;
+    }
+    const aChange = !survolMatrice || survolMatrice.i !== c.i || survolMatrice.j !== c.j;
+    survolMatrice = { i: c.i, j: c.j };
+    if (aChange) rendreCanvasMatrice();
+
     const v = valeurs[c.i][c.j];
     const titre = estAnnees
       ? `${m.nomRef} : ${colonnes[c.i]} × ${colonnes[c.j]}`
@@ -1350,7 +1386,10 @@ function rendreCanvasMatrice() {
     bulle.style.left = Math.min(window.innerWidth - 240, c.clientX + 12) + "px";
     bulle.style.top = Math.min(window.innerHeight - 60, c.clientY + 12) + "px";
   };
-  canvas.onmouseleave = () => { if (bulle) bulle.hidden = true; };
+  canvas.onmouseleave = () => {
+    if (bulle) bulle.hidden = true;
+    if (survolMatrice) { survolMatrice = null; rendreCanvasMatrice(); }
+  };
   canvas.onclick = e => {
     const c = caseSousPointeur(e);
     if (!c) return;
@@ -1362,6 +1401,7 @@ function rendreCanvasMatrice() {
       if (etatChoisi) ouvrirFiche(etatChoisi, { garderReference: true });
     }
     etatMatrice.ouverte = false;
+    survolMatrice = null;
     arreterObservateurMatrice();
     $("matrices-similarite").close();
   };
