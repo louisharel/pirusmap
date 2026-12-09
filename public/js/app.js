@@ -388,6 +388,7 @@ function construireInterface(geo) {
   $("ouvrir-aide").addEventListener("click", () => aide.showModal());
   $("fermer-aide").addEventListener("click", () => aide.close());
   aide.addEventListener("click", e => { if (e.target === aide) aide.close(); });
+  construireMatrices();
 
   $("tout-fermer").addEventListener("click", () => { [...fiches].forEach(f => fermerFiche(f, false)); toutMettreAJour(); });
   construireRecherche();
@@ -1121,12 +1122,258 @@ function tableIndividus(f, liste) {
     (tries.length > max ? `<p class="plus-individus">${fmt.format(max)} sur ${fmt.format(tries.length)} affichés · <button type="button" class="voir-tout">Tout afficher</button></p>` : "");
 }
 
+// ---------- Matrices de similarité (Année × année & État × année) ----------
+const etatMatrice = { vue: "annees", tri: "similarite", ouverte: false };
+const MIN_ANNEES_MATRICE = 5;
+let observateurMatrice = null;
+let modeleMatriceCourant = null;
+
+function construireMatrices() {
+  const dlg = $("matrices-similarite");
+  $("ouvrir-matrices").addEventListener("click", () => {
+    etatMatrice.ouverte = true;
+    majMatrices();
+    if (!dlg.open) dlg.showModal();
+    demarrerObservateurMatrice();
+  });
+  $("fermer-matrices").addEventListener("click", () => {
+    etatMatrice.ouverte = false;
+    arreterObservateurMatrice();
+    dlg.close();
+  });
+  dlg.addEventListener("click", e => {
+    if (e.target === dlg) {
+      etatMatrice.ouverte = false;
+      arreterObservateurMatrice();
+      dlg.close();
+    }
+  });
+  radio("#choix-vue-matrice", "vue", v => {
+    etatMatrice.vue = v;
+    $("choix-tri-matrice").hidden = v !== "etats";
+    majMatrices();
+  });
+  radio("#choix-tri-matrice", "tri", t => {
+    etatMatrice.tri = t;
+    majMatrices();
+  });
+}
+
+function demarrerObservateurMatrice() {
+  arreterObservateurMatrice();
+  const corps = $("matrices-corps");
+  observateurMatrice = new ResizeObserver(() => {
+    if (etatMatrice.ouverte) rendreCanvasMatrice();
+  });
+  observateurMatrice.observe(corps);
+}
+
+function arreterObservateurMatrice() {
+  if (observateurMatrice) {
+    observateurMatrice.disconnect();
+    observateurMatrice = null;
+  }
+}
+
+function vecteurAnnee(nomOrNational, a) {
+  const crit = [...etat.criteres].sort((x, y) => x - y);
+  if (!crit.length) return [];
+  if (nomOrNational === null) return crit.map(k => compteNational(k, a, etat.periode));
+  return crit.map(k => compte(nomOrNational, k, a, etat.periode));
+}
+
+function aDonneesAnnee(nomOrNational, a) {
+  if (nomOrNational === null) return compteNational(0, a, etat.periode) > 0;
+  return compte(nomOrNational, 0, a, etat.periode) > 0;
+}
+
+function calculerDonneesMatrices() {
+  const ref = reference();
+  const nomRef = ref ? zoneParNom[ref].nom_fr : "Total national";
+  const mesure = etat.similarite === "aucune" ? "cosinus" : etat.similarite;
+  const annees = Array.from({ length: NB_AN }, (_, i) => AN_MIN + i);
+
+  const anneeAnnee = Array.from({ length: NB_AN }, (_, i) => {
+    const u = vecteurAnnee(ref, i);
+    const okU = aDonneesAnnee(ref, i);
+    return Array.from({ length: NB_AN }, (_, j) => {
+      const v = vecteurAnnee(ref, j);
+      const okV = aDonneesAnnee(ref, j);
+      if (!okU || !okV || !u.length) return null;
+      return score(u, v, mesure);
+    });
+  });
+
+  const lignesEtats = zones.map(z => {
+    const valeurs = Array.from({ length: NB_AN }, (_, a) => {
+      if (!aDonneesAnnee(z.nom, a) || !aDonneesAnnee(ref, a)) return null;
+      const u = vecteurAnnee(z.nom, a);
+      const v = vecteurAnnee(ref, a);
+      if (!u.length) return null;
+      return score(u, v, mesure);
+    });
+    const presentes = valeurs.filter(x => x !== null);
+    let moyenne = -2;
+    if (presentes.length > 0) {
+      const m = presentes.reduce((s, x) => s + x, 0) / presentes.length;
+      moyenne = presentes.length >= MIN_ANNEES_MATRICE ? m : m - 1;
+    }
+    return { nom: z.nom, libelle: z.nom_fr, valeurs, moyenne };
+  }).sort((a, b) => {
+    if (a.nom === ref) return -1;
+    if (b.nom === ref) return 1;
+    return etatMatrice.tri === "alphabetique"
+      ? a.libelle.localeCompare(b.libelle, "fr")
+      : b.moyenne - a.moyenne;
+  });
+
+  return { ref, nomRef, mesure, annees, anneeAnnee, lignesEtats };
+}
+
+function majMatrices() {
+  if (!etatMatrice.ouverte || !zones.length) return;
+  modeleMatriceCourant = calculerDonneesMatrices();
+  const { nomRef, mesure } = modeleMatriceCourant;
+  const nomMesure = $("liste-similarites").querySelector(`option[value="${mesure}"]`)?.textContent || mesure;
+  $("matrices-titre").textContent = `Évolution temporelle · ${nomMesure} (réf. : ${nomRef})`;
+
+  const texteExplicatif = etatMatrice.vue === "annees"
+    ? `Chaque case compare le profil (${LIEUX[etat.lieu].libelle.toLowerCase()}, ${libellePeriode()}) de ${nomRef} entre deux années. Cliquez sur une case pour afficher l'année de la colonne.`
+    : `Chaque ligne est un état, chaque colonne une année : la couleur indique la similarité avec ${nomRef} (${LIEUX[etat.lieu].libelle.toLowerCase()}). ${
+        etatMatrice.tri === "similarite"
+          ? `Tri : similarité moyenne sur les années présentes (états présents moins de ${MIN_ANNEES_MATRICE} ans en bas). `
+          : ""
+      }Cliquez sur une case pour ouvrir cet état et sélectionner l'année.`;
+
+  $("matrices-corps").innerHTML = `
+    <p class="matrice-explication">${esc(texteExplicatif)}</p>
+    <div class="matrice-conteneur" id="zone-toile-matrice">
+      <canvas id="toile-matrice"></canvas>
+    </div>
+    <div class="matrice-bulle" id="bulle-matrice" hidden></div>
+    <div class="matrice-legende">
+      <span>Similarité (0–100 %)</span>
+      <span class="degrade" style="background:linear-gradient(90deg,${HEAT.join(",")})"></span>
+      <span class="pastille-vide" style="background:${SANS_DONNEES_HEAT}"></span>
+      <span>Pas de donnée</span>
+    </div>`;
+
+  rendreCanvasMatrice();
+}
+
+function rendreCanvasMatrice() {
+  const m = modeleMatriceCourant;
+  const zone = $("zone-toile-matrice");
+  const canvas = $("toile-matrice");
+  if (!m || !zone || !canvas) return;
+
+  const estAnnees = etatMatrice.vue === "annees";
+  const lignes = estAnnees ? m.annees.map(String) : m.lignesEtats.map(x => x.libelle);
+  const colonnes = m.annees.map(String);
+  const valeurs = estAnnees ? m.anneeAnnee : m.lignesEtats.map(x => x.valeurs);
+
+  const margeGauche = estAnnees ? 46 : 145;
+  const margeHaut = 22;
+  const largeurDispo = Math.max(280, zone.clientWidth || 760);
+  const largeurCase = Math.max(2, (largeurDispo - margeGauche) / colonnes.length);
+  const hauteurCase = estAnnees ? largeurCase : 11;
+  const largeur = margeGauche + largeurCase * colonnes.length;
+  const hauteur = margeHaut + hauteurCase * lignes.length;
+
+  const ratio = window.devicePixelRatio || 1;
+  canvas.style.width = largeur + "px";
+  canvas.style.height = hauteur + "px";
+  canvas.width = Math.round(largeur * ratio);
+  canvas.height = Math.round(hauteur * ratio);
+
+  const ctx = canvas.getContext("2d");
+  ctx.setTransform(ratio, 0, 0, ratio, 0, 0);
+  ctx.clearRect(0, 0, largeur, hauteur);
+
+  const heatEchelle = { min: 0 };
+  for (let i = 0; i < lignes.length; i++) {
+    for (let j = 0; j < colonnes.length; j++) {
+      const v = valeurs[i][j];
+      ctx.fillStyle = v === null || v === undefined ? SANS_DONNEES_HEAT : couleurHeat(v, heatEchelle);
+      ctx.fillRect(margeGauche + j * largeurCase, margeHaut + i * hauteurCase, largeurCase + 0.5, hauteurCase + 0.5);
+    }
+  }
+
+  const idxAnActive = iA();
+  ctx.font = "10px system-ui, -apple-system, sans-serif";
+  ctx.textBaseline = "middle";
+  lignes.forEach((nom, i) => {
+    const estActive = estAnnees ? i === idxAnActive : m.lignesEtats[i]?.nom === m.ref;
+    const montrer = estAnnees ? (m.annees[i] % 5 === 0 || estActive) : true;
+    if (!montrer) return;
+    ctx.fillStyle = estActive ? "#c05621" : "#4a5568";
+    ctx.textAlign = "right";
+    ctx.fillText(nom.length > 22 ? nom.slice(0, 21) + "…" : nom, margeGauche - 6, margeHaut + (i + 0.5) * hauteurCase);
+  });
+  colonnes.forEach((nom, j) => {
+    const estActive = j === idxAnActive;
+    if (m.annees[j] % 5 !== 0 && !estActive) return;
+    ctx.fillStyle = estActive ? "#c05621" : "#4a5568";
+    ctx.textAlign = "center";
+    ctx.fillText(nom, margeGauche + (j + 0.5) * largeurCase, margeHaut / 2);
+  });
+
+  if (idxAnActive >= 0 && idxAnActive < colonnes.length) {
+    ctx.strokeStyle = "#c05621";
+    ctx.lineWidth = 1.5;
+    ctx.strokeRect(margeGauche + idxAnActive * largeurCase, margeHaut, largeurCase, hauteurCase * lignes.length);
+    if (estAnnees) {
+      ctx.strokeRect(margeGauche, margeHaut + idxAnActive * hauteurCase, largeurCase * colonnes.length, hauteurCase);
+    }
+  }
+
+  const caseSousPointeur = e => {
+    const rect = canvas.getBoundingClientRect();
+    const x = e.clientX - rect.left;
+    const y = e.clientY - rect.top;
+    const j = Math.floor((x - margeGauche) / largeurCase);
+    const i = Math.floor((y - margeHaut) / hauteurCase);
+    if (i < 0 || j < 0 || i >= lignes.length || j >= colonnes.length) return null;
+    return { i, j, clientX: e.clientX, clientY: e.clientY };
+  };
+
+  const bulle = $("bulle-matrice");
+  canvas.onmousemove = e => {
+    const c = caseSousPointeur(e);
+    if (!c) { bulle.hidden = true; return; }
+    const v = valeurs[c.i][c.j];
+    const titre = estAnnees
+      ? `${m.nomRef} : ${colonnes[c.i]} × ${colonnes[c.j]}`
+      : `${lignes[c.i]} × ${m.nomRef} en ${colonnes[c.j]}`;
+    bulle.hidden = false;
+    bulle.innerHTML = `<div><b>${esc(titre)}</b></div><span>${v === null ? "Pas de donnée" : "Similarité : " + fmt1.format(v * 100) + " %"}</span>`;
+    bulle.style.left = Math.min(window.innerWidth - 240, c.clientX + 12) + "px";
+    bulle.style.top = Math.min(window.innerHeight - 60, c.clientY + 12) + "px";
+  };
+  canvas.onmouseleave = () => { if (bulle) bulle.hidden = true; };
+  canvas.onclick = e => {
+    const c = caseSousPointeur(e);
+    if (!c) return;
+    const anneeChoisie = m.annees[c.j];
+    arreterLecture();
+    changerAnnee(anneeChoisie);
+    if (!estAnnees) {
+      const etatChoisi = m.lignesEtats[c.i]?.nom;
+      if (etatChoisi) ouvrirFiche(etatChoisi, { garderReference: true });
+    }
+    etatMatrice.ouverte = false;
+    arreterObservateurMatrice();
+    $("matrices-similarite").close();
+  };
+}
+
 // ---------- Mise à jour générale ----------
 function toutMettreAJour() {
   majCarte();
   majLegende();
   majBarreAnnees();
   majPanneauTop();
+  majMatrices();
   fiches.forEach(rendreFiche);
   $("tout-fermer").hidden = fiches.length < 2;
 }

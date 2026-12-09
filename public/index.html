@@ -59,6 +59,7 @@
         <p id="avis-criteres" role="status"></p>
       </div>
     </div>
+    <button type="button" id="ouvrir-matrices" title="Matrices de similarité année × année et état × année">Matrices</button>
     <button type="button" id="ouvrir-aide" aria-haspopup="dialog"><span class="rond" aria-hidden="true">?</span><span class="libelle">Explications</span></button>
   </div>
 </header>
@@ -102,6 +103,22 @@
     <button type="button" id="fermer-president" class="fermer-dialogue" aria-label="Fermer la fiche du président">×</button>
   </div>
   <div id="president-corps"></div>
+</dialog>
+
+<dialog id="matrices-similarite" aria-labelledby="matrices-titre">
+  <div class="aide-entete">
+    <h2 id="matrices-titre">Évolution temporelle · Matrices de similarité</h2>
+    <div class="segments" id="choix-vue-matrice" role="radiogroup" aria-label="Type de matrice">
+      <button type="button" role="radio" data-vue="annees" aria-checked="true">a. Année × année</button>
+      <button type="button" role="radio" data-vue="etats" aria-checked="false">b. État × année</button>
+    </div>
+    <div class="segments" id="choix-tri-matrice" role="radiogroup" aria-label="Tri des états" hidden>
+      <button type="button" role="radio" data-tri="similarite" aria-checked="true">Plus similaires</button>
+      <button type="button" role="radio" data-tri="alphabetique" aria-checked="false">A → Z</button>
+    </div>
+    <button type="button" id="fermer-matrices" class="fermer-dialogue" aria-label="Fermer les matrices">×</button>
+  </div>
+  <div id="matrices-corps"></div>
 </dialog>
 
 <dialog id="aide" aria-labelledby="aide-titre">
