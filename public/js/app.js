@@ -1139,7 +1139,8 @@ function couleurBleuMatrice(s) {
 function synchroniserControlesMatrice() {
   const estEtats = etatMatrice.vue === "etats";
   if (!estEtats) etatMatrice.tri = "similarite";
-  $("choix-tri-matrice").hidden = !estEtats;
+  const triEl = $("choix-tri-matrice");
+  if (triEl) triEl.hidden = !estEtats;
   document.querySelectorAll("#choix-tri-matrice button").forEach(b => {
     b.setAttribute("aria-checked", b.dataset.tri === etatMatrice.tri);
   });

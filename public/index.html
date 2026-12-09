@@ -133,6 +133,7 @@
     <a href="#aide-fiche">La fiche d'un état</a>
     <a href="#aide-indicateurs">Les 18 indicateurs</a>
     <a href="#aide-similarite">Similarité et heatmap</a>
+    <a href="#aide-matrices">Matrices de similarité</a>
     <a href="#aide-methode">Données et méthode</a>
   </nav>
   <div class="aide-corps">
@@ -283,6 +284,19 @@
       </table>
       <p class="note-aide">Échelle <strong>Adaptée</strong> : le score le plus faible obtenu est au plus clair et 100 % au plus foncé ;
          échelle <strong>Fixe</strong> : de 0 % à 100 %. Avec moins de 3 indicateurs cochés, les scores ne prennent que quelques valeurs ; un avertissement s'affiche.</p>
+    </section>
+    <section id="aide-matrices">
+      <h3>Matrices de similarité</h3>
+      <dl>
+        <dt>À quoi servent les matrices</dt>
+        <dd>Accessible via le bouton <strong>Matrices</strong> dans le bandeau supérieur, cette fenêtre permet d'observer l'évolution de la similarité dans le temps selon deux angles complémentaires, calculés à partir des indicateurs cochés, du lieu choisi (activité ou habitation) et de la période (année ou cumul).</dd>
+        <dt>a. Matrice Année × année (1948–2022)</dt>
+        <dd>Compare le profil de la référence (le dernier état ouvert, ou le <strong>Total national</strong> si aucun état n'est sélectionné) d'une année donnée à celui de chaque autre année. Les nuances de bleu vont des scores les plus faibles aux plus proches de 100 % ; le gris bleuté signale l'absence de données. Cliquer sur une case sélectionne l'année de la colonne.</dd>
+        <dt>b. Matrice État × année</dt>
+        <dd>Affiche chaque état en ligne et chaque année (1948–2022) en colonne, selon la similarité de cet état avec la référence pour l'année considérée. Les boutons <strong>Plus similaires</strong> (tri par similarité moyenne, en plaçant en bas les états présents moins de 5 ans) et <strong>A → Z</strong> permettent de réordonner les lignes. Cliquer sur une case ouvre l'état correspondant et positionne la carte sur l'année choisie.</dd>
+        <dt>Survol et lecture</dt>
+        <dd>Déplacer la souris sur la matrice met en évidence la ligne et la colonne correspondantes avec un contour orange et affiche une infobulle indiquant le score exact (ou l'absence de donnée).</dd>
+      </dl>
     </section>
     <section id="aide-methode">
       <h3>Données et méthode</h3>

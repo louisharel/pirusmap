@@ -38,6 +38,7 @@ header { display: flex; align-items: center; justify-content: space-between; gap
 .boite > label { font-size: 14px; font-weight: 600; color: var(--encre-2); }
 .boite select { font: inherit; font-size: 14px; padding: 4px 6px; border: 1px solid var(--encre-4); border-radius: 4px; background: white; cursor: pointer; max-width: 230px; }
 .segments { display: inline-flex; border: 1px solid var(--encre-4); border-radius: 6px; overflow: hidden; flex: none; }
+.segments[hidden] { display: none; }
 .segments button { border: 0; background: white; color: var(--encre-2); cursor: pointer; font-size: 13px; font-weight: 600; padding: 4px 9px; }
 .segments button + button { border-left: 1px solid var(--encre-4); }
 .segments button:hover { background: var(--bleu-pale); color: var(--bleu); }

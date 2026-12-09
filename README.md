@@ -2,14 +2,21 @@
 
 Carte interactive des états américains construite à partir du fichier **PIRUS V5** (*Profiles of Individual Radicalization in the United States*, consortium START, Université du Maryland). Elle reprend l'esprit de la carte des communes de France de référence (carte sans fond, bandeau clair à liseré bleu, fenêtres flottantes par zone, similarité en heatmap), avec deux différences : les données sont celles de PIRUS, et la carte évolue **année par année grâce à un curseur de 1948 à 2022**.
 
+## Aperçu
+
+![Carte interactive PIRUS](public/img/captures/page-principale.jpg)
+
 ## Fonctionnalités
 
 - **Curseur des années 1948 → 2022**, avec un histogramme du total national par année au-dessus, des boutons année précédente / suivante et une lecture animée. Deux modes : *Année* (individus de l'année seule) ou *Cumul depuis 1948*.
-- **Présidents sur la frise** : les années d'élection (1948 → 2020) sont marquées d'un point ; en les survolant, une bulle montre la photo du président élu, et un clic ouvre sa fiche (nom complet, parti, réélection, et pour Kennedy et Nixon le successeur et la raison de la succession), d'après `data/US_Presidents_List_1948-2020.xlsx`.
-- **Carte légendée** (50 états, Washington D.C. et Porto Rico ; Alaska, Hawaï et Porto Rico en encarts). On choisit ce qui est compté : tous les individus ou l'un des 18 indicateurs (violents, idéologies, projets réussis, rôle d'Internet, femmes, anciens militaires…), en nombre, en % (du total national ou des individus de l'état) ou en % des habitants de l'état (population annuelle 1948–2022). L'échelle des couleurs peut être commune à toutes les années (pour comparer pendant l'animation) ou propre à l'année affichée.
+- **Présidents sur la frise** : la piste du curseur est colorée en bleu (Démocrates) ou rouge (Républicains) selon le parti du président en exercice. Les années d'élection (1948 → 2020) sont marquées d'un point ; en les survolant, une bulle montre la photo du président élu, et un clic ouvre sa fiche (nom complet, parti, réélection, et pour Kennedy et Nixon le successeur et la raison de la succession), d'après `data/US_Presidents_List_1948-2020.xlsx`.
+- **Carte légendée** (50 états, Washington D.C. et Porto Rico ; Alaska, Hawaï et Porto Rico en encarts, et cases cliquables à droite pour D.C. et les petits états de la côte Est). On choisit ce qui est compté : tous les individus ou l'un des 18 indicateurs (violents, idéologies, projets réussis, rôle d'Internet, femmes, anciens militaires…), en nombre, en % (du total national ou des individus de l'état) ou en % des habitants de l'état (population annuelle 1948–2022). L'échelle des couleurs peut être commune à toutes les années (pour comparer pendant l'animation) ou propre à l'année affichée.
 - **Deux façons de placer un individu** : par le lieu de son activité extrémiste, ou par son lieu d'habitation.
 - **Fenêtres d'état** (jusqu'à 6 en même temps, chacune avec sa couleur) : chiffres clés, tableau des indicateurs avec courbes de 1948 à 2022, détail de toutes les variables retenues regroupées par thème, et liste des individus. On peut les déplacer, les redimensionner, les réduire ou zoomer dessus.
 - **Similarité entre états** (cosinus, Jaccard, Sørensen-Dice, Tversky) sur les indicateurs choisis, affichée en heatmap avec le classement des 10 états les plus proches.
+- **Matrices de similarité (bouton « Matrices »)** : fenêtre d'exploration temporelle en dégradé de bleu avec surlignement au survol et navigation au clic vers l'année ou l'état sélectionné, proposant deux vues :
+  - *Année × année (1948–2022)* : compare le profil de la référence (état sélectionné ou total national) entre chaque paire d'années.
+  - *État × année* : compare chaque état à la référence année par année, avec tri par similarité moyenne (« Plus similaires ») ou par ordre alphabétique (« A → Z »).
 - **Recherche** d'un état par son nom (français ou anglais) ou par son code à deux lettres, et une fenêtre **Explications** complète, en français.
 
 ## Données
@@ -59,4 +66,5 @@ public/style.css         styles
 public/js/codebook.js    libellés français des variables et des codes, 18 indicateurs
 public/js/app.js         carte, agrégations par état et par année, fenêtres, similarité
 public/data/             données générées servies au navigateur
+public/img/presidents/   portraits des présidents extraits du fichier Excel
 ```
