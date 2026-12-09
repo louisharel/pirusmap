@@ -1,10 +1,10 @@
 # Apprentissage interprétable des Profiles of Individual Radicalization in the United States (PIRUS) · 1948–2022
 
-Carte interactive des états américains construite à partir du fichier **PIRUS V5** (*Profiles of Individual Radicalization in the United States*, consortium START, Université du Maryland). Elle reprend l'esprit de la carte des communes de France de référence (carte sans fond, bandeau clair à liseré bleu, fenêtres flottantes par zone, similarité en heatmap), avec deux différences : les données sont celles de PIRUS, et la carte évolue **année par année grâce à un curseur de 1948 à 2022**.
+Carte interactive des états américains construite à partir du fichier **PIRUS V5** (*Profiles of Individual Radicalization in the United States*, consortium START, Université du Maryland). Elle évolue **année par année grâce à un curseur de 1948 à 2022**.
 
 ## Aperçu
 
-![Carte interactive PIRUS](public/img/captures/page-principale.jpg)
+![Carte interactive PIRUS](public/img/captures/page-principale.png)
 
 ## Fonctionnalités
 
